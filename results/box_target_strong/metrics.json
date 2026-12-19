@@ -1,0 +1,1 @@
+{"experiment":"box_target_strong","device":"cuda:0","num_envs":4096,"seed":1,"iterations":1001,"steps_per_env":40,"elapsed_seconds":4424,"checkpoint":"model_1000.pt","final_mean_reward":1038.26,"scales":{"gripper_box":4.0,"box_target":40.0,"no_floor_collision":0.25,"robot_target_qpos":0.3}}
