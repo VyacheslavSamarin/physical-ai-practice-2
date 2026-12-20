@@ -10,7 +10,7 @@ LABELS = {
     "max_iters_500": ("500 итераций", "#E18115"),
     "box_target_strong": ("box_target = 40", "#B53F59"),
     "qpos_strong": ("robot_target_qpos = 30", "#7251A3"),
-    "box_target_half": ("box_target = 4", "#048476"),
+    "box_target_half": ("box_target = 4¹", "#048476"),
 }
 INK = "#162E46"
 plt.rcParams.update({"font.size": 11, "axes.spines.top": False, "axes.spines.right": False,
@@ -25,7 +25,7 @@ def curves(names):
                                gridspec_kw={"width_ratios": [1.7, 1]} if split else None)
     fig.subplots_adjust(left=.07, bottom=.16, top=.73, right=.97, wspace=.2)
     fig.text(.025, .9, "Средняя награда при обучении", size=19, weight="bold")
-    fig.text(.025, .83, "По оси Y — Train/mean_reward. Точки показывают сохранённые замеры без сглаживания.", color="#516880")
+    fig.text(.025, .83, "По оси Y — Train/mean_reward. ¹ Для box_target = 4 последняя доступная точка — шаг 950.", color="#516880")
     for name in names:
         ax = panels[0, int(name == "qpos_strong")]
         label, color = LABELS[name]
@@ -41,6 +41,8 @@ def curves(names):
         ax.tick_params(pad=6, labelsize=10)
         ax.grid(axis="y", color="#E0E7EE")
         ax.yaxis.set_major_locator(MaxNLocator(6))
+        if not i:
+            ax.set_ylim(0, 1530)
         ax.legend(loc="lower right", ncol=1 if i else 2, framealpha=.95,
                   edgecolor="none", fontsize=10)
     fig.savefig(ROOT / "training.png", dpi=160)
@@ -84,5 +86,5 @@ def performance(names):
 
 if __name__ == "__main__":
     names = [name for name in LABELS if (ROOT / name / "metrics.json").exists()]
-    curves(names)
+    curves(names + ["box_target_half"])
     performance(names)

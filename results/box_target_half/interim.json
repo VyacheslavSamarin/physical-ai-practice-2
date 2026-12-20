@@ -1,0 +1,10 @@
+{
+  "experiment": "box_target_half",
+  "status": "interrupted",
+  "last_logged_iteration": 950,
+  "target_iterations": 1001,
+  "evaluations": [
+    {"checkpoint": "model_350.pt", "iteration": 350, "elapsed_seconds": 1558},
+    {"checkpoint": "model_500.pt", "iteration": 500, "elapsed_seconds": 2230}
+  ]
+}
