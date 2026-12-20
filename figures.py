@@ -10,7 +10,7 @@ LABELS = {
     "max_iters_500": ("500 итераций", "#E18115"),
     "box_target_strong": ("box_target = 40", "#B53F59"),
     "qpos_strong": ("robot_target_qpos = 30", "#7251A3"),
-    "box_target_half": ("box_target = 4¹", "#048476"),
+    "box_target_half": ("box_target = 4", "#048476"),
 }
 INK = "#162E46"
 plt.rcParams.update({"font.size": 11, "axes.spines.top": False, "axes.spines.right": False,
@@ -25,7 +25,7 @@ def curves(names):
                                gridspec_kw={"width_ratios": [1.7, 1]} if split else None)
     fig.subplots_adjust(left=.07, bottom=.16, top=.73, right=.97, wspace=.2)
     fig.text(.025, .9, "Средняя награда при обучении", size=19, weight="bold")
-    fig.text(.025, .83, "По оси Y — Train/mean_reward. ¹ Для box_target = 4 последняя доступная точка — шаг 950.", color="#516880")
+    fig.text(.025, .83, "По оси Y — Train/mean_reward. Показаны замеры каждые 50 итераций и последний шаг.", color="#516880")
     for name in names:
         ax = panels[0, int(name == "qpos_strong")]
         label, color = LABELS[name]
@@ -84,7 +84,38 @@ def performance(names):
     plt.close(fig)
 
 
+def cpu_pair():
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.8), gridspec_kw={"width_ratios":[1.25, 1]})
+    fig.subplots_adjust(left=.075, right=.97, bottom=.16, top=.7, wspace=.28)
+    fig.text(.025, .9, "Проверка гипотезы на CPU", size=19, weight="bold")
+    fig.text(.025, .82, "Две модели, 64 среды, 1001 итерация. Одинаковые условия для десяти пар эпизодов.", color="#516880")
+    left, right = axes
+    for name, label, offset in [("baseline", "Вес 8", -.11), ("box_target_half", "Вес 4", .11)]:
+        folder = ROOT / "cpu" / name
+        color = LABELS[name][1]
+        rows = read_rows(folder / "progress.csv")
+        left.plot([int(r["iteration"]) for r in rows], [float(r["mean_reward"]) for r in rows],
+                  marker="o", markersize=3.5, lw=2, color=color, label=label)
+        eps = read_rows(folder / "episodes.csv")
+        right.scatter([int(r["seed"])+offset for r in eps], [100*float(r["final_error_m"]) for r in eps],
+                      s=32, color=color, label=label, zorder=3)
+    left.set(xlabel="Итерация",xlim=(0,1020),xticks=range(0,1001,200))
+    left.set_title("Награда при обучении", loc="left", fontsize=12, pad=10, color=INK)
+    right.set_title("Ошибка в конце эпизода, см", loc="left", fontsize=12, pad=10, color=INK)
+    right.axhspan(0, 5, color="#E5F5EF")
+    right.axhline(5, color="#217359", lw=1.5, ls="--")
+    right.set(xticks=range(42,52), xlabel="Seed эпизода", ylim=(0,None))
+    for ax in axes:
+        ax.grid(axis="y",color="#E0E7EE")
+        ax.tick_params(pad=6, labelsize=10)
+        ax.xaxis.labelpad=9
+    left.legend(ncol=2,fontsize=10,framealpha=.9,edgecolor="none")
+    fig.savefig(ROOT / "cpu" / "comparison.png", dpi=160)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
-    names = [name for name in LABELS if (ROOT / name / "metrics.json").exists()]
-    curves(names + ["box_target_half"])
-    performance(names)
+    curves(list(LABELS))
+    performance(list(LABELS))
+    if (ROOT / "cpu" / "baseline" / "metrics.json").exists():
+        cpu_pair()

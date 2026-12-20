@@ -23,13 +23,15 @@ def check_episodes(eps):
         assert int(row["reached"]) == (float(row["min_gripper_distance_m"]) < .012)
 
 
-def evaluate(name):
-    folder = ROOT / name
+def evaluate(name, cpu=False):
+    folder = (ROOT / "cpu" if cpu else ROOT) / name
     meta = json.loads((folder / "metrics.json").read_text())
     eps = read_rows(folder / "episodes.csv")
     curve = read_rows(folder / "progress.csv")
     check_episodes(eps)
-    assert meta["device"] == "cuda:0" and meta["num_envs"] == 4096
+    device, count = ("cpu", 64) if cpu else ("cuda:0", 4096)
+    assert meta["device"] == device and meta["num_envs"] == count
+    assert meta["steps_per_env"] == 40 and meta["elapsed_seconds"] > 0
     assert meta["seed"] == 1 and meta["experiment"] == name
     n = 500 if name == "max_iters_500" else 1001
     assert meta["iterations"] == n and meta["checkpoint"] == f"model_{n-1}.pt"
@@ -40,7 +42,7 @@ def evaluate(name):
     if change:
         expected[change[0]] = change[1]
     assert expected == meta["scales"]
-    cmd = f"python train.py --device cuda:0 --num_envs 4096 --exp_name {name}"
+    cmd = f"python train.py --device {device} --num_envs {count} --exp_name {name}"
     if n == 500:
         cmd += " --max_iters 500"
     return dict(name=name, code=f"env_cfg.reward_config.scales.{change[0]} = {change[1]}" if change else "—",
@@ -55,7 +57,7 @@ def interim_rows():
     name = "box_target_half"
     folder = ROOT / name
     meta = json.loads((folder / "interim.json").read_text())
-    curve = read_rows(folder / "progress.csv")
+    curve = read_rows(folder / "progress_interrupted.csv")
     assert meta["status"] == "interrupted" and meta["experiment"] == name
     assert [int(r["iteration"]) for r in curve] == list(range(50, meta["last_logged_iteration"]+1, 50))
     rewards = {int(r["iteration"]): float(r["mean_reward"]) for r in curve}
@@ -74,7 +76,8 @@ def interim_rows():
 
 
 if __name__ == "__main__":
-    rows = [evaluate(name) for name in EXPERIMENTS if (ROOT/name/"metrics.json").exists()]
+    rows = [evaluate(name) for name in EXPERIMENTS]
+    cpu_rows = [evaluate(name, cpu=True) for name in ("baseline", "box_target_half")] if (ROOT / "cpu" / "baseline" / "metrics.json").exists() else []
     base = rows[0]
     with (ROOT / "observations.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         w = csv.writer(stream, lineterminator="\n")
@@ -90,7 +93,7 @@ if __name__ == "__main__":
 
         for r in interim_rows():
             i = r["iteration"]
-            w.writerow([f"box_target_half (промежуточный шаг {i})",
+            w.writerow([f"box_target_half (первый запуск, шаг {i})",
                         "env_cfg.reward_config.scales.box_target = 4.0",
                         "python train.py --device cuda:0 --num_envs 4096 --exp_name box_target_half",
                         r["reward"], f'{r["sr"]}/10', round(r["reward"]-base["reward"],2),
@@ -98,3 +101,11 @@ if __name__ == "__main__":
                         round(r["error_cm"],3), round(r["max_z_cm"],3),
                         "Захват дошёл до кубика во всех тестах. Подъёмов нет. Сравнение с финальным baseline при разном бюджете."])
             print("box_target_half", i, r["reward"], f'SR {r["sr"]}/10', "(interim)")
+
+        for r in cpu_rows:
+            control = cpu_rows[0]
+            comment = (ROOT / "cpu" / r["name"] / "observation.txt").read_text().strip()
+            w.writerow([r["name"] + " (CPU)", r["code"], r["command"], r["reward"], f'{r["sr"]}/10',
+                        round(r["reward"]-control["reward"],2), 10*(r["sr"]-control["sr"]),
+                        r["time"], r["reached"], r["lifted"], r["error_cm"], r["max_z_cm"], comment])
+            print(r["name"], "CPU", r["reward"], f'SR {r["sr"]}/10', r["error_cm"], "см")
