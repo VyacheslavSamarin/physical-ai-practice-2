@@ -8,6 +8,8 @@
 
 [Запустить только пятый опыт в Colab](https://colab.research.google.com/github/VyacheslavSamarin/physical-ai-practice-2/blob/main/Practice_2_Hypothesis.ipynb) · Выберите T4 и нажмите **Среда выполнения → Выполнить все**. Обучение начнётся с нуля.
 
+[Ноутбук пятого опыта для Kaggle](Practice_2_Kaggle.ipynb) · Импортируйте файл в Kaggle, включите GPU и Internet и выберите **Run All**. В разделе Output появятся архив, журнал награды и таблицы.
+
 ## Сравнение завершённых запусков
 
 | Эксперимент | Награда | Δ награды | SR | Δ SR, п. п. | Время | Средняя ошибка |
